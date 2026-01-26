@@ -2,6 +2,7 @@ import os
 import sys
 from dateutil import parser
 import datetime
+from dotenv import load_dotenv
 
 # Add current directory to path so we can import modules
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
@@ -11,9 +12,50 @@ from calendar_utils import get_calendar_service, get_recent_meetings, get_workin
 from drive_utils import get_drive_service, get_docs_service, find_transcript_candidate, read_file_content, save_to_doc
 from gemini_utils import clean_transcript
 
+def check_setup():
+    """Checks for necessary credentials and configuration."""
+    print("Checking environment setup...")
+
+    # Check for credentials.json
+    creds_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'credentials.json')
+    if not os.path.exists(creds_path):
+        print("\n[MISSING] Google Cloud Credentials")
+        print("1. Go to https://console.cloud.google.com/apis/credentials")
+        print("2. Create OAuth 2.0 Client ID (Desktop App).")
+        print("3. Download JSON and save as 'credentials.json' in this directory.")
+        print(f"   Expected path: {creds_path}")
+        return False
+
+    # Check for Gemini API Key
+    load_dotenv() # Load from .env if it exists
+    if not os.environ.get("GEMINI_API_KEY"):
+        print("\n[MISSING] Gemini API Key")
+        print("1. Go to https://aistudio.google.com/app/apikey")
+        print("2. Create a new API key.")
+
+        key = input("\nEnter your Gemini API Key to continue (or press Enter to exit): ").strip()
+        if key:
+            # Offer to save to .env
+            save = input("Save this key to .env file for future use? (y/n): ").lower()
+            if save == 'y':
+                with open(".env", "a") as f:
+                    f.write(f"\nGEMINI_API_KEY={key}\n")
+                print("Key saved to .env")
+
+            os.environ["GEMINI_API_KEY"] = key
+        else:
+            return False
+
+    print("Setup complete.\n")
+    return True
+
 def main():
     print("Welcome to the Meeting Transcript Cleaner Tool")
     print("--------------------------------------------")
+
+    if not check_setup():
+        print("Exiting due to missing configuration.")
+        return
 
     # 1. Authenticate
     print("Authenticating with Google...")
@@ -111,9 +153,8 @@ def main():
     }
 
     # Get API Key
+    # already checked in check_setup but good to be safe or just use env
     api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        api_key = input("Enter your Gemini API Key: ")
 
     try:
         cleaned_text = clean_transcript(content, user_context, api_key)
