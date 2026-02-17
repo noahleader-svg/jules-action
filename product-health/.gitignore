@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.log
+node_modules/
+frontend/dist/
+frontend/.vite/
+.pytest_cache/
+verification.png
+error.png
+coverage/
+.env
+.DS_Store
